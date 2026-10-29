@@ -38,8 +38,17 @@ def param_groups(model: nn.Module, weight_decay: float) -> list[dict]:
     `requires_grad == False` (a frozen backbone in lab 5). Every trainable
     parameter in exactly one group.
     """
-    raise NotImplementedError("TASK 3: the two parameter groups")
-
+    decay: list[nn.Parameter] = []
+    no_decay: list[nn.Parameter] = []
+    for p in model.parameters():
+        if not p.requires_grad:      # befagyasztott paraméter: kimarad
+            continue
+        if p.ndim <= 1:              # bias, BatchNorm/GroupNorm weight és bias
+            no_decay.append(p)
+        else:                        # konvolúciós (4D) és lineáris (2D) súlyok
+            decay.append(p)
+    return [{"params": decay, "weight_decay": weight_decay},
+            {"params": no_decay, "weight_decay": 0.0}]
 
 def make_adamw(model: nn.Module, cfg: dict) -> torch.optim.Optimizer:
     """AdamW over the two groups, learning rate and weight decay from cfg['train']."""
